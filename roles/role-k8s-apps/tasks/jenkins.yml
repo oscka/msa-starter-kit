@@ -3,53 +3,38 @@
 # 설치 자체는 https://velog.io/@thdrldud369/Jenkins-%EC%84%A4%EC%B9%98 를 참고함
 
 # jenkins 구동을 위하여 jdk가 필요
-- name: Jenkins LTS 저장소 서명 키 설치
-  become: true
-  ansible.builtin.get_url:
-    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
-    dest: /usr/share/keyrings/jenkins-keyring.asc
-    owner: root
-    group: root
-    mode: "0644"
-  tags:
-    - jenkins
-    - demo-ex
-    - demo-ex-jenkins
-
-- name: Jenkins LTS APT 저장소 등록
-  become: true
-  ansible.builtin.copy:
-    dest: /etc/apt/sources.list.d/jenkins.list
-    content: |
-      deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/
-    owner: root
-    group: root
-    mode: "0644"
-  tags:
-    - jenkins
-    - demo-ex
-    - demo-ex-jenkins
-
-- name: Jenkins 실행에 필요한 JDK 21과 fontconfig 설치
-  become: true
-  ansible.builtin.apt:
-    name:
-      - openjdk-21-jdk
-      - fontconfig
-    state: present
-    update_cache: true
+- name: "jenkins installation at host vm : install jdk"
+  shell: | 
+    sudo apt install fontconfig openjdk-21-jdk -y
   tags:
     - jenkins
     - openjdk
     - demo-ex
     - demo-ex-jenkins
 
-- name: Jenkins 설치
-  become: true
-  ansible.builtin.apt:
-    name: jenkins
-    state: present
+# 재실행시에도 돌도록 wget -l, gpg --batch --yes 로 덮어쓰기
+- name: "jenkins installation at host vm : get pgp key"
+  shell: |    
+    curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key | sudo tee /usr/share/keyrings/jenkins-keyring.asc > /dev/null
   tags:
+    - jenkins
+    - demo-ex
+    - demo-ex-jenkins
+
+- name: "jenkins installation at host vm : install jenkins"
+  shell: | 
+    echo deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/ | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+    sudo apt update
+    sudo apt install jenkins -y
+  register: output
+  tags:
+    - jenkins
+    - demo-ex
+    - demo-ex-jenkins
+  
+- debug:
+    var: output
+  tags: 
     - jenkins
     - demo-ex
     - demo-ex-jenkins
